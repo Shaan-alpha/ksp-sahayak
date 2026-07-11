@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KSP Sahayak — Conversational AI for the Crime Database | Datathon 2026</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%239085e9'/%3E%3Ctext x='16' y='23' font-size='19' font-weight='bold' font-family='sans-serif' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --page:#0d0d0d;--surf:#1a1a19;--surf2:#232322;--border:rgba(255,255,255,.10);
+  --ink:#fff;--sec:#c3c2b7;--mut:#898781;--grid:#2c2c2a;
+  --s1:#3987e5;--s2:#199e70;--s3:#c98500;--s5:#9085e9;--good:#0ca30c;--crit:#d03b3b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px 40px;display:grid;grid-template-columns:1fr 320px;gap:18px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--border);margin-bottom:4px}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#4a3aa7,var(--s5));display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
+h1{font-size:17px;font-weight:750}
+.sub{color:var(--mut);font-size:12px}
+.right{margin-left:auto;text-align:right;color:var(--mut);font-size:11.5px}
+.right b{color:var(--sec)}
+.chatpanel{background:var(--surf);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;height:78vh;min-height:540px}
+.chat{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;padding:11px 14px;border-radius:14px;font-size:13.2px}
+.msg.bot{background:var(--surf2);border:1px solid var(--border);border-bottom-left-radius:4px;align-self:flex-start}
+.msg.me{background:var(--s5);color:#14102e;font-weight:600;align-self:flex-end;border-bottom-right-radius:4px}
+.msg b{color:var(--ink)}
+.msg .num{font-variant-numeric:tabular-nums}
+.msg svg{margin-top:10px;background:rgba(0,0,0,.25);border-radius:8px;max-width:100%}
+.msg table{border-collapse:collapse;margin-top:10px;font-size:11.5px;width:100%}
+.msg td,.msg th{padding:4px 8px;border-bottom:1px solid var(--grid);text-align:left;color:var(--sec)}
+.msg th{color:var(--mut);text-transform:uppercase;font-size:9.5px;letter-spacing:.05em}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--border)}
+.chip{background:transparent;border:1px solid var(--s5);color:var(--s5);border-radius:99px;padding:5px 11px;font-size:11.5px;cursor:pointer;font-family:inherit}
+.chip:hover{background:rgba(144,133,233,.12)}
+.inrow{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
+.inrow input{flex:1;background:var(--page);border:1px solid var(--border);border-radius:99px;color:var(--ink);padding:11px 16px;font-size:13px;font-family:inherit;outline:none}
+.inrow input:focus{border-color:var(--s5)}
+.inrow button{background:var(--s5);border:0;border-radius:99px;width:44px;height:44px;color:#fff;font-size:16px;cursor:pointer}
+.side{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surf);border:1px solid var(--border);border-radius:12px;padding:14px}
+.card h3{font-size:11.5px;color:var(--sec);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.card p,.card li{font-size:12px;color:var(--sec)}
+.card ul{padding-left:16px;display:flex;flex-direction:column;gap:4px}
+.card .kpi{font-size:22px;font-weight:750}
+.badge{display:inline-block;font-size:10px;font-weight:700;color:var(--s2);border:1px solid rgba(25,158,112,.5);padding:1px 7px;border-radius:5px;margin-left:6px}
+.foot{grid-column:1/-1;color:var(--mut);font-size:11px;text-align:center;margin-top:8px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.side{order:2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">S</div>
+  <div>
+    <h1>KSP Sahayak <span style="font-weight:400;color:var(--mut)">· Conversational AI for the Crime Database</span></h1>
+    <div class="sub">Karnataka State Police · Datathon 2026 · Challenge 01 · ask in plain English</div>
+  </div>
+  <div class="right"><div><b id="hN">—</b> FIRs indexed</div><div>Synthetic KSP dataset · 23 months · 16 districts</div></div>
+</header>
+
+<div class="chatpanel">
+  <div class="chat" id="chat"></div>
+  <div class="chips" id="chips"></div>
+  <div class="inrow">
+    <input id="inp" placeholder="e.g. How many vehicle thefts in Bengaluru City in the last 3 months?" autocomplete="off">
+    <button id="send">➤</button>
+  </div>
+</div>
+
+<aside class="side">
+  <div class="card"><h3>Dataset in memory</h3>
+    <div class="kpi" id="sN">—</div>
+    <p>FIR records · answers computed live, zero server round-trips in this prototype</p></div>
+  <div class="card"><h3>What you can ask</h3>
+    <ul>
+      <li><b>Counts</b> — "how many burglaries in Mysuru in 2026"</li>
+      <li><b>Rankings</b> — "top 5 districts for cybercrime"</li>
+      <li><b>Trends</b> — "trend of chain snatching"</li>
+      <li><b>Comparisons</b> — "compare murders 2025 vs 2026"</li>
+      <li><b>Solve rates</b> — "solve rate in Kalaburagi"</li>
+      <li><b>Peak times</b> — "peak hours for vehicle theft"</li>
+      <li><b>Case lists</b> — "show recent robbery cases in Ballari"</li>
+    </ul></div>
+  <div class="card"><h3>Production design <span class="badge">Zoho Catalyst</span></h3>
+    <p>This demo uses a deterministic NL-query engine. In production the same contract is served by an LLM text-to-SQL layer (Catalyst <b>ZIA/QuickML</b>) over the <b>Catalyst Data Store</b>, with role-based access (SP/DySP/SHO scopes), full query audit logs, Kannada + English input, and zero raw-data exposure to the model.</p></div>
+</aside>
+
+<p class="foot">KSP Sahayak prototype · Datathon 2026 (Karnataka State Police × Hack2skill × Zoho) · 100% synthetic data · Built for Zoho Catalyst deployment</p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en-IN');
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let DB=[],DISTRICTS=[],TYPES=[];
+
+// crime-type synonym map
+const TYPE_SYN={
+  "theft":"Theft","thefts":"Theft","stolen":"Theft",
+  "vehicle theft":"Vehicle Theft","vehicle thefts":"Vehicle Theft","bike theft":"Vehicle Theft","car theft":"Vehicle Theft","two wheeler":"Vehicle Theft",
+  "chain snatching":"Chain Snatching","snatching":"Chain Snatching",
+  "burglary":"Burglary","burglaries":"Burglary","house break":"Burglary","hbt":"Burglary",
+  "cyber":"Cybercrime & Fraud","cybercrime":"Cybercrime & Fraud","cyber crime":"Cybercrime & Fraud","fraud":"Cybercrime & Fraud","online fraud":"Cybercrime & Fraud","scam":"Cybercrime & Fraud","upi fraud":"Cybercrime & Fraud",
+  "assault":"Assault","assaults":"Assault",
+  "robbery":"Robbery","robberies":"Robbery","dacoity":"Robbery",
+  "crimes against women":"Crimes Against Women","women":"Crimes Against Women","eve teasing":"Crimes Against Women","harassment":"Crimes Against Women",
+  "missing":"Missing Persons","missing person":"Missing Persons","missing persons":"Missing Persons",
+  "narcotics":"Narcotics","drug":"Narcotics","drugs":"Narcotics","ndps":"Narcotics","ganja":"Narcotics",
+  "riot":"Rioting/Affray","rioting":"Rioting/Affray","affray":"Rioting/Affray",
+  "murder":"Murder","murders":"Murder","homicide":"Murder",
+  "road rage":"Road Rage/Traffic","traffic":"Road Rage/Traffic","accident":"Road Rage/Traffic",
+};
+
+fetch('crimes.json').then(r=>r.json()).then(d=>{
+  DB=d;
+  DISTRICTS=[...new Set(d.map(r=>r.district))];
+  TYPES=[...new Set(d.map(r=>r.type))];
+  $('hN').textContent=fmt(DB.length);$('sN').textContent=fmt(DB.length);
+  botSay(`Namaskara! I'm <b>Sahayak</b>, your assistant for the KSP crime database. I have <b class="num">${fmt(DB.length)}</b> FIRs indexed across ${DISTRICTS.length} districts (Aug 2024 – Jun 2026). Ask me anything — counts, trends, rankings, comparisons, solve rates, peak times or case lists.`);
+});
+
+/* ---------------- NL parsing ---------------- */
+function parse(q){
+  const s=q.toLowerCase().replace(/[?.!,]/g,' ').replace(/\s+/g,' ').trim();
+  const out={type:null,district:null,from:null,to:null,intent:'count',topN:5,compareYears:null};
+
+  // crime type (longest synonym first)
+  for(const k of Object.keys(TYPE_SYN).sort((a,b)=>b.length-a.length)){
+    if(s.includes(k)){out.type=TYPE_SYN[k];break;}
+  }
+  // district
+  for(const d of DISTRICTS){
+    const dl=d.toLowerCase();
+    if(s.includes(dl)||s.includes(dl.split(' ')[0])&&dl.split(' ')[0].length>5){out.district=d;break;}
+  }
+  if(!out.district){ // common aliases
+    if(/bengaluru|bangalore|blr/.test(s))out.district='Bengaluru City';
+    else if(/mysore/.test(s))out.district='Mysuru';
+    else if(/mangalore/.test(s))out.district='Mangaluru';
+    else if(/hubli|dharwad/.test(s))out.district='Hubballi-Dharwad';
+    else if(/gulbarga/.test(s))out.district='Kalaburagi';
+    else if(/bijapur/.test(s))out.district='Vijayapura';
+    else if(/bellary/.test(s))out.district='Ballari';
+  }
+  // time range
+  const now='2026-06';
+  let m;
+  if(m=s.match(/last (\d+) months?/)){out.from=shift(now,-(+m[1]-1));out.to=now;}
+  else if(/last month/.test(s)){out.from=out.to=shift(now,0);}
+  else if(/this year/.test(s)){out.from='2026-01';out.to=now;}
+  else if(m=s.match(/(20\d\d) vs (20\d\d)|(20\d\d) versus (20\d\d)/)){out.compareYears=[m[1]||m[3],m[2]||m[4]];out.intent='compare';}
+  else if(m=s.match(/in (january|february|march|april|may|june|july|august|september|october|november|december) (20\d\d)/)){
+    out.from=out.to=m[2]+'-'+String(MON.findIndex(x=>x.toLowerCase()===m[1].slice(0,3))+1).padStart(2,'0');}
+  else if(m=s.match(/in (20\d\d)/)){out.from=m[1]+'-01';out.to=m[1]+'-12';}
+  // intent
+  if(/compare|versus| vs /.test(s)&&out.compareYears)out.intent='compare';
+  else if(/top (\d+)?|rank|which district|worst district|highest/.test(s)){out.intent='top';const t=s.match(/top (\d+)/);if(t)out.topN=+t[1];}
+  else if(/trend|over time|monthly|month wise|month-wise|pattern over/.test(s))out.intent='trend';
+  else if(/solve rate|solved|detection|chargesheet|conviction/.test(s))out.intent='solve';
+  else if(/peak|what time|which hour|when do|night|hour/.test(s))out.intent='peak';
+  else if(/show|list|recent|latest|cases|firs/.test(s)&&/case|fir|list|show|recent|latest/.test(s))out.intent='list';
+  else if(/how many|count|number of|total/.test(s))out.intent='count';
+  return out;
+}
+function shift(ym,k){let y=+ym.slice(0,4),mo=+ym.slice(5)+k;while(mo<1){mo+=12;y--;}while(mo>12){mo-=12;y++;}return y+'-'+String(mo).padStart(2,'0');}
+
+function filterDB(p,ignore={}){
+  return DB.filter(r=>{
+    const ym=r.dt.slice(0,7);
+    return (ignore.type||!p.type||r.type===p.type)
+      &&(ignore.district||!p.district||r.district===p.district)
+      &&(!p.from||ym>=p.from)&&(!p.to||ym<=p.to);
+  });
+}
+const scopeTxt=p=>[p.type||'all crime types',p.district?'in '+p.district:'state-wide',
+  p.from?(p.from===p.to?'in '+fmtYm(p.from):`${fmtYm(p.from)} – ${fmtYm(p.to)}`):'(full 23-month window)'].join(' · ');
+const fmtYm=m=>MON[+m.slice(5)-1]+' '+m.slice(0,4);
+
+/* ---------------- intents ---------------- */
+function answer(q){
+  const p=parse(q);
+  const rows=filterDB(p);
+  if(p.intent!=='compare'&&rows.length===0)
+    return `I found <b>no FIRs</b> for that query (${scopeTxt(p)}). Try widening the time window or a different district/type.`;
+  switch(p.intent){
+    case 'count':{
+      const solved=rows.filter(r=>r.solved).length;
+      let html=`<b class="num">${fmt(rows.length)}</b> FIRs — ${scopeTxt(p)}.<br>Solve rate <b>${(solved/rows.length*100).toFixed(1)}%</b>`;
+      const loss=rows.reduce((s,r)=>s+r.propertyLossL,0);
+      if(loss>0)html+=` · reported property loss <b>₹${(loss/100).toFixed(2)} Cr</b>`;
+      if(!p.type){
+        const byT={};rows.forEach(r=>byT[r.type]=(byT[r.type]||0)+1);
+        html+=barChart(Object.entries(byT).sort((a,b)=>b[1]-a[1]).slice(0,6),'#3987e5');
+      } else if(!p.district){
+        const byD={};rows.forEach(r=>byD[r.district]=(byD[r.district]||0)+1);
+        html+=barChart(Object.entries(byD).sort((a,b)=>b[1]-a[1]).slice(0,6),'#3987e5');
+      }
+      return html;}
+    case 'top':{
+      const byD={};rows.forEach(r=>byD[r.district]=(byD[r.district]||0)+1);
+      const items=Object.entries(byD).sort((a,b)=>b[1]-a[1]).slice(0,p.topN);
+      return `Top ${items.length} districts for <b>${p.type||'all crimes'}</b>${p.from?` (${fmtYm(p.from)} – ${fmtYm(p.to)})`:''}:`+
+        barChart(items,'#3987e5')+
+        `<span style="color:var(--mut);font-size:11px">Tip: add "last 6 months" or a year to narrow the window.</span>`;}
+    case 'trend':{
+      const byM={};rows.forEach(r=>{const m=r.dt.slice(0,7);byM[m]=(byM[m]||0)+1;});
+      const months=Object.keys(byM).sort();
+      const vals=months.map(m=>byM[m]);
+      const dir=vals.length>6?(avg(vals.slice(-3))-avg(vals.slice(0,3)))/Math.max(avg(vals.slice(0,3)),1)*100:0;
+      return `Monthly trend for <b>${p.type||'all crimes'}</b> ${p.district?'in '+p.district:'state-wide'}: `+
+        `${dir>=0?'<b style="color:var(--crit)">rising +'+dir.toFixed(0)+'%</b>':'<b style="color:var(--good)">falling '+dir.toFixed(0)+'%</b>'} (first 3 vs last 3 months in window).`+
+        lineChart(months,vals);}
+    case 'compare':{
+      const [y1,y2]=p.compareYears;
+      const c1=filterDB({...p,from:y1+'-01',to:y1+'-12'}).length;
+      const c2=filterDB({...p,from:y2+'-01',to:y2+'-12'}).length;
+      const d=c1?((c2-c1)/c1*100):0;
+      return `<b>${p.type||'All crimes'}</b> ${p.district?'in '+p.district:'state-wide'}:<br>`+
+        `${y1}: <b class="num">${fmt(c1)}</b> FIRs · ${y2}: <b class="num">${fmt(c2)}</b> FIRs — `+
+        `${d>=0?'<b style="color:var(--crit)">+'+d.toFixed(1)+'%</b>':'<b style="color:var(--good)">'+d.toFixed(1)+'%</b>'}`+
+        `<br><span style="color:var(--mut);font-size:11px">Note: dataset covers Aug 2024 – Jun 2026, so years at the edges are partial.</span>`+
+        barChart([[y1,c1],[y2,c2]],'#9085e9');}
+    case 'solve':{
+      const byD={};rows.forEach(r=>{(byD[r.district]??=([0,0]));byD[r.district][0]++;byD[r.district][1]+=r.solved?1:0;});
+      const solved=rows.filter(r=>r.solved).length;
+      let html=`Solve rate for <b>${p.type||'all crimes'}</b> ${p.district?'in '+p.district:'state-wide'}: <b>${(solved/rows.length*100).toFixed(1)}%</b> of ${fmt(rows.length)} FIRs (chargesheeted or convicted).`;
+      if(!p.district){
+        const items=Object.entries(byD).filter(([,v])=>v[0]>30).map(([d,v])=>[d,+(v[1]/v[0]*100).toFixed(1)]).sort((a,b)=>b[1]-a[1]).slice(0,6);
+        html+=barChart(items,'#199e70','%');
+      }
+      return html;}
+    case 'peak':{
+      const byH=Array(24).fill(0);rows.forEach(r=>byH[+r.dt.slice(11,13)]++);
+      const peak=byH.indexOf(Math.max(...byH));
+      const night=rows.filter(r=>{const h=+r.dt.slice(11,13);return h>=20||h<5;}).length;
+      return `Peak hour for <b>${p.type||'all crimes'}</b> ${p.district?'in '+p.district:'state-wide'}: <b>${peak}:00–${(peak+1)%24}:00</b>. `+
+        `Night share (8 PM–5 AM): <b>${(night/rows.length*100).toFixed(0)}%</b>.`+
+        hourChart(byH)+
+        `<span style="color:var(--mut);font-size:11px">Use this to align beat patrols and Hoysala vehicle deployment.</span>`;}
+    case 'list':{
+      const items=rows.slice(-8).reverse();
+      let t=`Most recent <b>${items.length}</b> FIRs — ${scopeTxt(p)}:<table><tr><th>FIR No.</th><th>Date</th><th>District</th><th>Type</th><th>Status</th></tr>`;
+      for(const r of items)t+=`<tr><td>${r.fir}</td><td>${r.dt.slice(0,10)}</td><td>${r.district}</td><td>${r.type}</td><td>${r.status}</td></tr>`;
+      return t+`</table><span style="color:var(--mut);font-size:11px">In production, row-level access follows the officer's jurisdiction & role.</span>`;}
+  }
+}
+function avg(a){return a.reduce((s,v)=>s+v,0)/Math.max(a.length,1)}
+
+/* ---------------- mini charts ---------------- */
+function barChart(items,color,suffix=''){
+  if(!items.length)return'';
+  const W=420,RH=22,LW=140,mx=Math.max(...items.map(i=>i[1]));
+  let s=`<svg viewBox="0 0 ${W} ${items.length*RH+4}" width="${W}">`;
+  items.forEach(([k,v],i)=>{
+    const bw=Math.max(2,v/mx*(W-LW-58)),y=i*RH;
+    s+=`<text x="${LW-8}" y="${y+15}" fill="#c3c2b7" font-size="10" text-anchor="end">${k}</text>`+
+       `<rect x="${LW}" y="${y+4}" width="${bw}" height="14" rx="3" fill="${color}"/>`+
+       `<text x="${LW+bw+6}" y="${y+15}" fill="#fff" font-size="10" font-weight="600">${fmt(v)}${suffix}</text>`;
+  });
+  return s+'</svg>';
+}
+function lineChart(months,vals){
+  const W=430,H=140,PL=34,PB=22,mx=Math.max(...vals)*1.15;
+  const x=i=>PL+i/(Math.max(vals.length-1,1))*(W-PL-10),y=v=>8+(H-8-PB)*(1-v/mx);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}">`;
+  [0,.5,1].forEach(t=>{s+=`<line x1="${PL}" x2="${W-10}" y1="${y(mx*t)}" y2="${y(mx*t)}" stroke="#2c2c2a"/>`+
+    `<text x="${PL-5}" y="${y(mx*t)+3}" fill="#898781" font-size="8.5" text-anchor="end">${Math.round(mx*t)}</text>`;});
+  months.forEach((m,i)=>{if(i%4===0)s+=`<text x="${x(i)}" y="${H-8}" fill="#898781" font-size="8.5" text-anchor="middle">${MON[+m.slice(5)-1]}${m.slice(2,4)}</text>`;});
+  s+=`<path d="M${vals.map((v,i)=>`${x(i)},${y(v)}`).join(' L')}" fill="none" stroke="#3987e5" stroke-width="2"/>`;
+  return s+'</svg>';
+}
+function hourChart(byH){
+  const W=430,H=110,PL=10,PB=18,mx=Math.max(...byH);
+  const bw=(W-PL-8)/24;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}">`;
+  byH.forEach((v,h)=>{const bh=v/mx*(H-PB-8);
+    s+=`<rect x="${PL+h*bw+1}" y="${H-PB-bh}" width="${bw-2}" height="${bh}" rx="2" fill="${h>=20||h<5?'#9085e9':'#3987e5'}"><title>${h}:00 — ${fmt(v)}</title></rect>`;});
+  for(let h=0;h<24;h+=6)s+=`<text x="${PL+h*bw+bw/2}" y="${H-5}" fill="#898781" font-size="8.5" text-anchor="middle">${h}:00</text>`;
+  return s+'</svg>';
+}
+
+/* ---------------- chat plumbing ---------------- */
+function botSay(html){const d=document.createElement('div');d.className='msg bot';d.innerHTML=html;
+  $('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight;}
+function meSay(t){const d=document.createElement('div');d.className='msg me';d.textContent=t;
+  $('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight;}
+function ask(q){meSay(q);setTimeout(()=>botSay(answer(q)),260);}
+$('send').onclick=()=>{const v=$('inp').value.trim();if(v){ask(v);$('inp').value='';}};
+$('inp').addEventListener('keydown',e=>{if(e.key==='Enter'){const v=$('inp').value.trim();if(v){ask(v);$('inp').value='';}}});
+["How many vehicle thefts in Bengaluru City in the last 3 months?","Top 5 districts for cybercrime",
+ "Trend of chain snatching","Compare murders 2025 vs 2026","Solve rate in Mysuru",
+ "Peak hours for burglary","Show recent robbery cases in Ballari"].forEach(c=>{
+  const b=document.createElement('button');b.className='chip';b.textContent=c;b.onclick=()=>ask(c);
+  $('chips').appendChild(b);});
+</script>
+</body>
+</html>
